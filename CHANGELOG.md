@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Licensed under the Apache License 2.0 (`Apache-2.0`); it was MIT.
+
 ### Fixed
 
 - **A nested `%Scry.Core.Query{}` body item (Scry's own `JOIN` equivalent) crashed outright, with or without a `PARENT`/`SIBLINGS`/`ANCESTORS` pseudo-field in the same body** -- found building `scry_reldoc`. `Scry.Core.QueryOps.run_flat/3` is explicitly "flat" (that module's own moduledoc already said so) and genuinely has no clause for a bare nested `%Scry.Core.Query{}` body item (a real `FunctionClauseError`, confirmed, not assumed); the old "no pseudo items" fast path handed a query straight to `run_flat/3` completely unmodified, so *any* query combining a nested `SELECT` with anything -- even nothing document-specific at all -- crashed. Fixed via `scry_core`'s new `Scry.Core.QueryOps.resolve_correlated_nested/5`, called with a `fetch_fn` that recurses back into this module's own `run/3` (so a nested `SELECT` may itself contain another nested `SELECT`, or this package's own pseudo-fields, fully recursively). Correlation always resolves against the *original, top-level* query's own source name, even when this recurses into a pseudo-field's own nested body -- a real, stated scope limit (correlating to anything else from that position has no defined semantics in either spec), not silently wrong.
